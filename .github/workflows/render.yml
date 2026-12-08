@@ -1,0 +1,84 @@
+name: Render Pop Art (test)
+
+# One-click render of the Pop Art demo (52 s, picture only, silent) on the
+# free GitHub-hosted Linux runner. Public repos get the standard 4 vCPU /
+# 16 GB runner free and unlimited; a private repo only gets 2 vCPU and a
+# 2,000-minute monthly allowance, so this repo MUST stay public.
+# Trigger: Actions tab -> this workflow -> Run workflow.
+# The MP4 comes back as a downloadable artifact (retention: 7 days).
+
+on:
+  workflow_dispatch:
+    inputs:
+      workers:
+        description: "Parallel render workers (4 = one per vCPU)"
+        required: false
+        default: "4"
+      fps:
+        description: "Frames per second"
+        required: false
+        default: "24"
+      smoke:
+        description: "Smoke test only: render one still at t=6s instead of the full 52s video"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Fetch fonts (runtime download, not in repo)
+        # The three demo fonts are binary TTF/OTF files, and the GitHub
+        # connector's snapshot push only accepts UTF-8 text — so they are
+        # NOT committed. This step downloads them from their canonical
+        # public sources (google/fonts, notofonts/noto-cjk). The script
+        # fails loudly if any download fails or is not a real font file,
+        # so the render never silently runs with fallback fonts.
+        run: sh scripts/fetch-fonts.sh
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install headless Chromium (playwright-core shell)
+        run: npx playwright-core install chromium-headless-shell
+
+      - name: Check ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+
+      - name: Smoke test (one still at t=6s)
+        if: ${{ inputs.smoke }}
+        run: |
+          START=$(date +%s)
+          node core/render/still.mjs styles/pop-art/demo 6.0 --out out/still
+          echo "smoke took $(( $(date +%s) - START ))s" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Render full 52s video (picture only, silent)
+        if: ${{ !inputs.smoke }}
+        run: |
+          START=$(date +%s)
+          node core/render/video.mjs styles/pop-art/demo \
+            --fps "${{ inputs.fps }}" \
+            --workers "${{ inputs.workers }}" \
+            --out out/pop-art-52s.mp4
+          echo "render took $(( $(date +%s) - START ))s for 52s at ${{ inputs.fps }}fps with ${{ inputs.workers }} workers" | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -lh out/
+
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: pop-art-52s
+          path: out/
+          retention-days: 7
