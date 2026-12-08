@@ -1,0 +1,6 @@
+@font-face{font-family:Anton;src:url(anton_Anton-Regular.ttf)}
+@font-face{font-family:Archivo;src:url(archivoblack_ArchivoBlack-Regular.ttf)}
+@font-face{font-family:NotoSC;src:url(NotoSansCJKsc-Black.otf)}
+/* NOTE: the font files above are NOT in the repo (binary files can't be
+   pushed via the GitHub connector). scripts/fetch-fonts.sh downloads them
+   at runtime from their canonical public sources before any render. */
