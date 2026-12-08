@@ -1,0 +1,8 @@
+node_modules/
+out/
+*.mp4
+out/*.lock
+# Fonts downloaded at runtime by scripts/fetch-fonts.sh — binary, must
+# never be committed (the connector snapshot push rejects non-UTF-8 files).
+styles/pop-art/demo/fonts/*.ttf
+styles/pop-art/demo/fonts/*.otf
