@@ -1,0 +1,1 @@
+{"dependencies":{"playwright-core":"^1.63.0"},"description":"Render test: Lemo-Opuscar Pop Art demo (The Same Banana, 52s, picture only) on GitHub Actions' free Linux runner.","engines":{"node":">=20"},"license":"MIT","name":"pop-art-actions-render","private":true,"type":"module","version":"1.0.0"}
